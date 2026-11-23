@@ -74,6 +74,30 @@ export function commentOp(input: {
   editBody?: string;
   actorUserId: string | null;
 }): Record<string, unknown> {
+  // WHY 8364 (comment_create only, ordinary cards): the pinned owner reads retained comment bodies for
+  // routing @mentions only (a mention requires an @), and the invented-prose compliance scan fires only on
+  // a protected template/law-library label. On an ordinary comment_create every retained body without an
+  // @ is dead weight that can push a long card over the 1 MiB owner input cap (9913.5); narrow
+  // previous_state to the @ bodies. proposed_state stays a comment-less base, the cap is unchanged, and no
+  // rule reads a dropped body on an ordinary card. Keep full history on comment_edit / comment_delete, on
+  // any protected label, and on any ambiguous label fact - never guess.
+  const _PROTECTED = new Set([
+    'legal-template',
+    'templates',
+    'pleading',
+    'law-library',
+    'lawlib',
+    'lawlib-captain-only',
+  ]);
+  const _labels = Array.isArray(input.facts.labels) ? input.facts.labels : null;
+  const _ambiguous = _labels === null || _labels.some((label) => typeof label !== 'string');
+  const _isProtected =
+    _labels !== null && _labels.some((label) => _PROTECTED.has(String(label).toLowerCase()));
+  const _retained = [...input.versions, ...input.liveBefore.map((r) => r.body)];
+  const _comments =
+    input.opName === 'comment_create' && !_ambiguous && !_isProtected
+      ? _retained.filter((body) => typeof body === 'string' && body.includes('@'))
+      : _retained;
   const base = {
     title: input.facts.title,
     description: input.facts.description,
@@ -87,10 +111,11 @@ export function commentOp(input: {
     title: input.facts.title,
     labels: input.facts.labels,
     ...(input.editBody === undefined ? {} : { comment: input.editBody }),
-    // Retained history is the stored versions plus every live body as it stood before the write.
+    // Retained history is the stored versions plus every live body as it stood before the write, narrowed
+    // on an ordinary comment_create to the @ bodies the owner reads (see the WHY above).
     previous_state: {
       ...base,
-      comments: [...input.versions, ...input.liveBefore.map((r) => r.body)],
+      comments: _comments,
     },
     // WHY proposed_state carries no comments (sentinel-prod-8364, the 9913.5 HTTP 409): it used to repeat the
     // versions, the superseded bodies and the post-write live list, so a card with about 512 KiB of history
