@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
+import { displayNumber } from '@/utils/displayNumber';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,7 @@ export const CalendarIssueCard = memo(function CalendarIssueCard({
           className="inline-block size-1.5 shrink-0 rounded-full"
           style={{ backgroundColor: color }}
         />
-        <span className="shrink-0 text-muted-foreground tabular-nums">{issue.identifier}</span>
+        <span className="shrink-0 text-muted-foreground tabular-nums">{displayNumber(issue)}</span>
         <span
           className={cn(
             'text-foreground',

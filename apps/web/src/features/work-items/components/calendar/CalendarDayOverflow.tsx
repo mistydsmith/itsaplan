@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Issue } from '@/lib/api/endpoints/issues';
+import { displayNumber } from '@/utils/displayNumber';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -51,12 +52,12 @@ export function CalendarDayOverflow({
                     style={{ backgroundColor: dot(issue) }}
                   />
                   <span className="shrink-0 text-muted-foreground tabular-nums">
-                    {issue.identifier}
+                    {displayNumber(issue)}
                   </span>
                   <span className="truncate text-foreground">{issue.title}</span>
                 </button>
               </TooltipTrigger>
-              <TooltipContent>{`${issue.identifier} ${issue.title}`}</TooltipContent>
+              <TooltipContent>{`${displayNumber(issue)} ${issue.title}`}</TooltipContent>
             </Tooltip>
           ))}
         </div>

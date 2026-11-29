@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import type { Issue } from '@/lib/api/endpoints/issues';
 import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
+import { displayNumber } from '@/utils/displayNumber';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useAncestors } from '../../context/useSubtasks';
 
@@ -48,7 +49,7 @@ export function IssueIdentifier({
                   onOpenAncestor && 'cursor-pointer hover:text-foreground hover:underline',
                 )}
               >
-                {ancestor.identifier}
+                {displayNumber(ancestor)}
               </button>
             </TooltipTrigger>
             <TooltipContent>{ancestor.title}</TooltipContent>
@@ -60,14 +61,14 @@ export function IssueIdentifier({
                 <TooltipTrigger asChild>
                   <span className="text-muted-foreground/60">…</span>
                 </TooltipTrigger>
-                <TooltipContent>{hidden.map((h) => h.identifier).join(' › ')}</TooltipContent>
+                <TooltipContent>{hidden.map((h) => displayNumber(h)).join(' › ')}</TooltipContent>
               </Tooltip>
               {separator}
             </>
           )}
         </Fragment>
       ))}
-      {issue.identifier}
+      {displayNumber(issue)}
     </span>
   );
 }

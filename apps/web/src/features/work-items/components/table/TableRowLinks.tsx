@@ -1,4 +1,5 @@
 import type { IssueLinkRef } from '@/lib/api/endpoints/issues';
+import { displayNumber } from '@/utils/displayNumber';
 import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
 import { useLinkRelationLabel } from '@/hooks/useLinkRelationLabel';
@@ -54,7 +55,7 @@ export function TableRowLinks({
                   className="size-3.5 shrink-0"
                 />
               )}
-              <span className="shrink-0 tabular-nums">{link.issue.identifier}</span>
+              <span className="shrink-0 tabular-nums">{displayNumber(link.issue)}</span>
               <span className="truncate">{link.issue.title}</span>
             </button>
           </div>

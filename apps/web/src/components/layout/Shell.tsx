@@ -7,6 +7,7 @@ import { useIssueBySeqQuery } from '@/services/issues.service';
 import { useTeamsQuery } from '@/services/teams.service';
 import { useAccountPreferences } from '@/services/preferences.service';
 import type { IssueOpenMode } from '@/lib/api/endpoints/userPreferences';
+import { displayNumber } from '@/utils/displayNumber';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useOverlays } from '@/hooks/useOverlays';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -196,7 +197,7 @@ export default function Shell({
                 <ShellHeaderTitle
                   route={route}
                   projectName={projectName}
-                  issueIdentifier={issueQuery.data?.identifier ?? null}
+                  issueIdentifier={issueQuery.data ? displayNumber(issueQuery.data) : null}
                   issueAncestors={issueQuery.data?.ancestors ?? []}
                 />
               }

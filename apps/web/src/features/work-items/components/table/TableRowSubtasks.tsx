@@ -1,6 +1,7 @@
 import { CornerDownRight } from 'lucide-react';
 import { type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
+import { displayNumber } from '@/utils/displayNumber';
 import { StateIcon } from '@/features/issue/components/shared/IssueIcons';
 import { useSubtasks } from '../../context/useSubtasks';
 import { SubtaskProgress } from '../shared/SubtaskProgress';
@@ -47,7 +48,7 @@ export function TableRowSubtasks({
                 className="size-3.5 shrink-0"
               />
             )}
-            <span className="shrink-0 tabular-nums">{subtask.identifier}</span>
+            <span className="shrink-0 tabular-nums">{displayNumber(subtask)}</span>
             <span className={cn('truncate', done && 'text-muted-foreground/60 line-through')}>
               {subtask.title}
             </span>

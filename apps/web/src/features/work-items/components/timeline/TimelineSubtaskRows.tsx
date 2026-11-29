@@ -2,6 +2,7 @@ import { CornerDownRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issueColor, type Maps } from '@/utils/project';
+import { displayNumber } from '@/utils/displayNumber';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIssueSubtaskFold, useSubtasks } from '../../context/useSubtasks';
@@ -84,7 +85,7 @@ export function TimelineSubtaskRows({
                 {/* Marks the row as nested under the issue row above: the sub-rows
                     are otherwise only indented, which reads as a link row. */}
                 <CornerDownRight className="size-3 shrink-0 text-muted-foreground/60" />
-                <span className="shrink-0 tabular-nums">{subtask.identifier}</span>
+                <span className="shrink-0 tabular-nums">{displayNumber(subtask)}</span>
                 <span className={cn('truncate', done && 'text-muted-foreground/60 line-through')}>
                   {subtask.title}
                 </span>

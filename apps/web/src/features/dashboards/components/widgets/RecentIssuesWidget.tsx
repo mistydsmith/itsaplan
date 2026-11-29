@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useShell } from '@/context/shellContext';
 import { issuePath } from '@/utils/paths';
+import { displayNumber } from '@/utils/displayNumber';
 import { formatShortDate } from '@/utils/dates';
 import { usePriorityLabel } from '@/hooks/usePriorityLabel';
 import { EMPTY_FILTER_SET, applyFilters, isActiveFilterSet, type FilterSet } from '@/utils/filters';
@@ -76,7 +77,7 @@ export default function RecentIssuesWidget({
                     title={column?.name}
                   />
                   <span className="shrink-0 text-muted-foreground tabular-nums">
-                    {issue.identifier}
+                    {displayNumber(issue)}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{issue.title}</span>
                   {issue.priority && (

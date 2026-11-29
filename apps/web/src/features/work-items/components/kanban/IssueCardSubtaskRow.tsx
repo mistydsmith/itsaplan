@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Issue } from '@/lib/api/endpoints/issues';
+import { displayNumber } from '@/utils/displayNumber';
 import { type Maps } from '@/utils/project';
 import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,7 @@ export function IssueCardSubtaskRow({
             />
           )}
           <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-            {subtask.identifier}
+            {displayNumber(subtask)}
           </span>
           <span
             ref={titleRef}

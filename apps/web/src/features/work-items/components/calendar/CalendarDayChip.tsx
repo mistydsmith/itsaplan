@@ -1,6 +1,7 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import type { Issue } from '@/lib/api/endpoints/issues';
+import { displayNumber } from '@/utils/displayNumber';
 import { useIsPhone } from '@/hooks/useIsPhone';
 import { usePermissions } from '@/hooks/usePermissions';
 import { cn } from '@/lib/utils';
@@ -53,7 +54,7 @@ export function CalendarDayChip({
           </div>
         </TooltipTrigger>
       </IssueContextMenu>
-      <TooltipContent>{`${issue.identifier} ${issue.title}`}</TooltipContent>
+      <TooltipContent>{`${displayNumber(issue)} ${issue.title}`}</TooltipContent>
     </Tooltip>
   );
 }

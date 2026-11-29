@@ -1,4 +1,5 @@
 import type { IssueLinkRef } from '@/lib/api/endpoints/issues';
+import { displayNumber } from '@/utils/displayNumber';
 import type { ProjectDetail } from '@/lib/api/endpoints/projects';
 import { issueColor, type Maps } from '@/utils/project';
 import { cn } from '@/lib/utils';
@@ -81,7 +82,7 @@ export function TimelineLinkRows({
                 {/* Fixed width so the identifiers stay in one column when a row
                     leaves its relation unnamed. */}
                 <span className="w-20 shrink-0">{named && relationLabel(link.relation)}</span>
-                <span className="shrink-0 tabular-nums">{link.issue.identifier}</span>
+                <span className="shrink-0 tabular-nums">{displayNumber(link.issue)}</span>
                 <span className="min-w-0 flex-1 truncate">{link.issue.title}</span>
               </div>
               {columns.length > 0 && (

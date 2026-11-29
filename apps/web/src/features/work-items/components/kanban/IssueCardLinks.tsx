@@ -1,4 +1,5 @@
 import type { IssueLinkRef } from '@/lib/api/endpoints/issues';
+import { displayNumber } from '@/utils/displayNumber';
 import { type Maps } from '@/utils/project';
 import { noDragProps } from '@/lib/dnd';
 import { cn } from '@/lib/utils';
@@ -84,7 +85,7 @@ export function IssueCardLinks({
                         style={{ backgroundColor: column.color }}
                       />
                     )}
-                    {link.issue.identifier}
+                    {displayNumber(link.issue)}
                   </span>
                 </button>
               </TooltipTrigger>
