@@ -2,7 +2,6 @@ import { Fragment } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { IssueRef } from '@/lib/api/endpoints/issues';
-import { displayNumber } from '@/utils/displayNumber';
 import { issuePath, projectPath } from '@/utils/paths';
 
 // The header title on an issue page: project name › issue identifier, with the
@@ -34,7 +33,7 @@ export default function IssueBreadcrumb({
               href={issuePath(projectKey, ancestor.sequenceNumber)}
               className="truncate text-muted-foreground hover:text-foreground"
             >
-              {displayNumber(ancestor)}
+              {ancestor.identifier}
             </Link>
           </Fragment>
         ))}

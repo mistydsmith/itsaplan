@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Hash } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { IssueSearchHit } from '@/lib/api/endpoints/issues';
-import { displayNumber } from '@/utils/displayNumber';
 import { ISSUE_PREFIX } from '@/utils/commandFilter';
 import { CommandGroup, CommandItem, CommandSeparator } from '@/components/ui/command';
 import ArchivedBadge from '@/components/common/ArchivedBadge';
@@ -45,7 +44,7 @@ export default function CommandPaletteIssues<T extends IssueSearchHit>({
             <span className="flex-1 truncate">{issue.title}</span>
             {issue.archived && <ArchivedBadge />}
             <span className="shrink-0 font-mono text-xs text-muted-foreground">
-              {displayNumber(issue)}
+              {issue.identifier}
             </span>
           </CommandItem>
         ))}
