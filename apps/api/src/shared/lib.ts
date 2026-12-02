@@ -86,12 +86,40 @@ export function rethrowDuplicate(err: unknown, what: string): never {
   throw err;
 }
 
+const RATE_LIMIT_MESSAGE = 'Too many requests. Wait a moment and try again.';
+
+// Better Auth throws APIError with statusCode 429 and body.code RATE_LIMITED when an
+// API key exceeds its limit and resets only once elapsed time exceeds the window, so
+// Retry-After is the smallest whole second strictly greater than tryAgainIn (ms).
+function rateLimitAnswer(
+  error: unknown,
+): { status: 429; body: { error: string; code: string }; retryAfter?: string } | null {
+  if (!(error instanceof Error) || error.name !== 'APIError') return null;
+  const authError = error as {
+    statusCode?: unknown;
+    status?: unknown;
+    body?: { code?: unknown; details?: { tryAgainIn?: unknown } } | null;
+  };
+  if (authError.statusCode !== 429 || authError.status !== 'TOO_MANY_REQUESTS') return null;
+  if (authError.body?.code !== 'RATE_LIMITED') return null;
+  const tryAgainIn = authError.body.details?.tryAgainIn;
+  const retryAfter =
+    typeof tryAgainIn === 'number' && Number.isFinite(tryAgainIn) && tryAgainIn > 0
+      ? String(Math.floor(tryAgainIn / 1000) + 1)
+      : undefined;
+  return {
+    status: 429,
+    body: { error: RATE_LIMIT_MESSAGE, code: 'RATE_LIMITED' },
+    ...(retryAfter ? { retryAfter } : {}),
+  };
+}
+
 // The status and the { error } body the planner answers an error with. `code` is the
 // one Elysia hands to onError.
 export function errorAnswer(
   code: unknown,
   error: unknown,
-): { status: number; body: { error: string; code?: string } } {
+): { status: number; body: { error: string; code?: string }; retryAfter?: string } {
   if (error instanceof HttpError) {
     const body = error.code ? { error: error.message, code: error.code } : { error: error.message };
     return { status: error.status, body };
@@ -106,6 +134,8 @@ export function errorAnswer(
   if (pgErrorCode(error) === '23505') {
     return { status: 409, body: { error: 'A record with this name already exists.' } };
   }
+  const limited = rateLimitAnswer(error);
+  if (limited) return limited;
   // drizzle puts the failed statement and its parameters in the message, and the public
   // routes would hand that to anyone.
   return { status: 500, body: { error: 'Internal server error' } };

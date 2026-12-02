@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { HttpError, iso, num, pgErrorCode, rethrowDuplicate } from '../../lib';
+import { errorAnswer, HttpError, iso, num, pgErrorCode, rethrowDuplicate } from '../../lib';
 
 describe('HttpError', () => {
   it('carries a status and message and is an Error', () => {
@@ -77,5 +77,93 @@ describe('num', () => {
 
   it('passes a number through', () => {
     expect(num(3)).toBe(3);
+  });
+});
+
+function fakeAuthRateLimitError(overrides: Record<string, unknown> = {}): Error {
+  const err = new Error('Rate limit exceeded.');
+  err.name = 'APIError';
+  return Object.assign(err, {
+    status: 'TOO_MANY_REQUESTS',
+    statusCode: 429,
+    body: { code: 'RATE_LIMITED', message: 'Rate limit exceeded.', details: { tryAgainIn: 450 } },
+    ...overrides,
+  });
+}
+
+describe('errorAnswer', () => {
+  it('maps a Better Auth RATE_LIMITED APIError to 429 with Retry-After seconds', () => {
+    expect(errorAnswer('UNKNOWN', fakeAuthRateLimitError())).toEqual({
+      status: 429,
+      body: {
+        error: 'Too many requests. Wait a moment and try again.',
+        code: 'RATE_LIMITED',
+      },
+      retryAfter: '1',
+    });
+
+    const exactSecond = fakeAuthRateLimitError({
+      body: {
+        code: 'RATE_LIMITED',
+        message: 'Rate limit exceeded.',
+        details: { tryAgainIn: 1000 },
+      },
+    });
+    expect(errorAnswer('UNKNOWN', exactSecond).retryAfter).toBe('2');
+
+    const longer = fakeAuthRateLimitError({
+      body: {
+        code: 'RATE_LIMITED',
+        message: 'Rate limit exceeded.',
+        details: { tryAgainIn: 1500 },
+      },
+    });
+    expect(errorAnswer('UNKNOWN', longer).retryAfter).toBe('2');
+  });
+
+  it('omits Retry-After when tryAgainIn is missing or invalid', () => {
+    for (const details of [
+      undefined,
+      {},
+      { tryAgainIn: 0 },
+      { tryAgainIn: -250 },
+      { tryAgainIn: Number.NaN },
+      { tryAgainIn: Number.POSITIVE_INFINITY },
+      { tryAgainIn: '1000' },
+    ]) {
+      const err = fakeAuthRateLimitError({
+        body: { code: 'RATE_LIMITED', message: 'Rate limit exceeded.', details },
+      });
+      const answer = errorAnswer('UNKNOWN', err);
+      expect(answer).toEqual({
+        status: 429,
+        body: {
+          error: 'Too many requests. Wait a moment and try again.',
+          code: 'RATE_LIMITED',
+        },
+      });
+      expect(answer.retryAfter).toBeUndefined();
+    }
+  });
+
+  it('keeps non-matching 429-like and unknown errors on generic 500', () => {
+    const cases: unknown[] = [
+      { statusCode: 429, status: 'TOO_MANY_REQUESTS', body: { code: 'RATE_LIMITED' } },
+      Object.assign(new Error('not APIError'), {
+        statusCode: 429,
+        status: 'TOO_MANY_REQUESTS',
+        body: { code: 'RATE_LIMITED' },
+      }),
+      fakeAuthRateLimitError({ statusCode: 500 }),
+      fakeAuthRateLimitError({ status: 'INTERNAL_SERVER_ERROR' }),
+      fakeAuthRateLimitError({ body: { code: 'OTHER_CODE', message: 'Other' } }),
+      new Error('sensitive db statement'),
+    ];
+    for (const err of cases) {
+      expect(errorAnswer('UNKNOWN', err)).toEqual({
+        status: 500,
+        body: { error: 'Internal server error' },
+      });
+    }
   });
 });
