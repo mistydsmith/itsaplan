@@ -20,6 +20,11 @@ export interface ReadyItem {
   epoch: number;
 }
 
+export interface ReadyListItem extends ReadyItem {
+  piiFree: boolean;
+  hasAssignee: boolean;
+}
+
 // The reason a single card is left out, or null for an error that is about the whole request
 // (no rule config, no user) and must fail it.
 export function excludedReason(error: unknown): string | null {
@@ -52,6 +57,8 @@ const candidates = (projectId: number) => sql`
 
 export type Candidate = { id: number | string; priority: string | null };
 
+type WindowCandidate = Candidate & { has_assignee: boolean };
+
 // The project's rig, held FOR SHARE until commit so every card is judged under one rig.
 async function heldRig(tx: ClaimTransaction, projectId: number): Promise<number> {
   const [row] = (await tx.execute(
@@ -82,9 +89,10 @@ async function window(
           sql`, `,
         )})`;
   return (await tx.execute(
-    sql`SELECT i.id, i.priority ${candidates(projectId)} ${unjudged}
+    sql`SELECT i.id, i.priority, i.assignee_user_id IS NOT NULL AS has_assignee
+        ${candidates(projectId)} ${unjudged}
         ORDER BY ${ORDER} LIMIT ${page.limit} OFFSET ${page.offset}`,
-  )) as unknown as Candidate[];
+  )) as unknown as WindowCandidate[];
 }
 
 const count = (excluded: Record<string, number>, reason: string) => {
@@ -111,13 +119,16 @@ export const JUDGE_CONCURRENCY = 2;
 // ordered by priority and age, so a faster card must not overtake a more urgent one. WHY the
 // judgment itself is untouched: every card is still judged by the rule owner, state op and claim op
 // both, exactly as a single-card claim is judged. Nothing here decides a card may be skipped.
-export async function judgePage(
-  rows: Candidate[],
-  judge: (row: Candidate) => Promise<ReadyItem>,
+export async function judgePage<
+  Row extends Candidate = Candidate,
+  Item extends ReadyItem = ReadyItem,
+>(
+  rows: Row[],
+  judge: (row: Row) => Promise<Item>,
   excluded: Record<string, number>,
   concurrency: number = JUDGE_CONCURRENCY,
-): Promise<ReadyItem[]> {
-  const slots: (ReadyItem | null)[] = rows.map(() => null);
+): Promise<Item[]> {
+  const slots: (Item | null)[] = rows.map(() => null);
   const bound = Math.max(1, Math.min(concurrency, JUDGE_CONCURRENCY));
   let cursor = 0;
   const judgeOne = async () => {
@@ -136,7 +147,7 @@ export async function judgePage(
     }
   };
   await Promise.all(Array.from({ length: Math.min(bound, rows.length) }, () => judgeOne()));
-  return slots.filter((item): item is ReadyItem => item !== null);
+  return slots.filter((item): item is Item => item !== null);
 }
 
 export async function readReady(
@@ -159,9 +170,9 @@ export async function readReady(
       )) as unknown as { total: number }[];
       const rows = await window(tx, projectId, page);
       const excluded: Record<string, number> = {};
-      const items = await judgePage(
+      const items: ReadyListItem[] = await judgePage(
         rows,
-        async (row) => {
+        async (row): Promise<ReadyListItem> => {
           const id = Number(row.id);
           const judged = await judgeGatedClaim(
             tx,
@@ -175,6 +186,11 @@ export async function readReady(
             title: judged.title,
             priority: row.priority,
             epoch: judged.expectedEpoch,
+            // 8429.10: pool-eligibility booleans derived from facts already read for this judged
+            // card — exact stored `pii_free` label and window `has_assignee`, with no extra query
+            // and no personal identity exposed.
+            piiFree: judged.labels.includes('pii_free'),
+            hasAssignee: row.has_assignee,
           };
         },
         excluded,

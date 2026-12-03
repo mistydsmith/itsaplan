@@ -191,6 +191,15 @@ describe('8429 gated claim and ready routes', () => {
   it('lists one judged page of the pool and writes nothing', async () => {
     const { f, key, cards } = await pool('list');
     const reader = await owner(f);
+    // 8429.10: cover piiFree (exact stored `pii_free` label) and hasAssignee (advisory only, never
+    // a claim gate) across the three ready cards without leaking any assignee identity.
+    const piiFree = await idOf(
+      sql`INSERT INTO label (project_id, name, color) VALUES (${f.projectId}, 'pii_free', '#123456') RETURNING id`,
+    );
+    await F.storeLabel(cards.ok, piiFree);
+    await F.assign(cards.openPrerequisite, f.actorId);
+    await F.storeLabel(cards.unblocked, piiFree);
+    await F.assign(cards.unblocked, f.actorId);
     await F.withOwner(async () => {
       const all = await ready(reader, key).get({ query: {} });
       expect(all.status).toBe(200);
@@ -199,6 +208,30 @@ describe('8429 gated claim and ready routes', () => {
         cards.openPrerequisite,
         cards.unblocked,
       ]);
+      expect(
+        all.data?.items.map((item) => ({
+          id: item.id,
+          piiFree: item.piiFree,
+          hasAssignee: item.hasAssignee,
+        })),
+      ).toEqual([
+        { id: cards.ok, piiFree: true, hasAssignee: false },
+        { id: cards.openPrerequisite, piiFree: false, hasAssignee: true },
+        { id: cards.unblocked, piiFree: true, hasAssignee: true },
+      ]);
+      for (const item of all.data?.items ?? []) {
+        expect(Object.keys(item).sort()).toEqual([
+          'beadId',
+          'epoch',
+          'hasAssignee',
+          'id',
+          'piiFree',
+          'priority',
+          'title',
+        ]);
+      }
+      expect(JSON.stringify(all.data)).not.toContain(f.actorId);
+      expect(JSON.stringify(all.data)).not.toContain(reader.userId);
       expect(all.data).toMatchObject({
         candidateTotal: 11,
         evaluatedCount: 11,
@@ -210,7 +243,12 @@ describe('8429 gated claim and ready routes', () => {
       const { title } = await one<{ title: string }>(
         sql`SELECT title FROM issue WHERE id = ${cards.ok}`,
       );
-      expect(all.data?.items[0]).toMatchObject({ epoch: 0, title });
+      expect(all.data?.items[0]).toMatchObject({
+        epoch: 0,
+        title,
+        piiFree: true,
+        hasAssignee: false,
+      });
       expect(all.data?.items[0].beadId.startsWith(`${F.RIG_PREFIX}-`)).toBe(true);
 
       // A page counts only its own cards; the candidate total stays the whole pool.
@@ -218,6 +256,16 @@ describe('8429 gated claim and ready routes', () => {
       expect(second.data?.items.map((item) => item.id)).toEqual([
         cards.openPrerequisite,
         cards.unblocked,
+      ]);
+      expect(
+        second.data?.items.map((item) => ({
+          id: item.id,
+          piiFree: item.piiFree,
+          hasAssignee: item.hasAssignee,
+        })),
+      ).toEqual([
+        { id: cards.openPrerequisite, piiFree: false, hasAssignee: true },
+        { id: cards.unblocked, piiFree: true, hasAssignee: true },
       ]);
       expect(second.data).toMatchObject({
         candidateTotal: 11,

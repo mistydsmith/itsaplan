@@ -70,6 +70,12 @@ export const ReadyResponse = t.Object({
       title: t.String(),
       priority: t.Nullable(t.String()),
       epoch: t.Integer({ description: 'The claim epoch read when the issue was judged.' }),
+      piiFree: t.Boolean({
+        description: 'True when the judged issue carries the exact stored pii_free label.',
+      }),
+      hasAssignee: t.Boolean({
+        description: 'True when the issue has an assignee set (advisory only, never a claim gate).',
+      }),
     }),
   ),
   candidateTotal: t.Integer({
